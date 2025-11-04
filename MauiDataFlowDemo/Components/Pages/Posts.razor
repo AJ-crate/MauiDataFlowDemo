@@ -1,0 +1,64 @@
+﻿@page "/posts"
+@using MauiDataFlowDemo.Models
+@inject MauiDataFlowDemo.Services.IApiService Api
+@inject MauiDataFlowDemo.Data.IPostRepository Repo
+
+<h3>Posts (Loaded from SQLite)</h3>
+
+<button @onclick="FetchSaveReadAsync" disabled="@isBusy">
+    @(isBusy ? "Loading..." : "Fetch & Save Data")
+</button>
+
+@if (errorMessage != null)
+{
+        <p style="color:red">@errorMessage</p>
+}
+
+@if (posts?.Count > 0)
+{
+        <ul>
+        @foreach (var post in posts)
+        {
+                    <li>
+                        <strong>@post.Title</strong><br />
+                @post.Body
+                    </li>
+        }
+        </ul>
+}
+else if (!isBusy)
+{
+        <p>No data yet. Click the button.</p>
+}
+
+@code {
+    List<Post>? posts;
+    bool isBusy = false;
+    string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Repo.InitAsync();
+        posts = await Repo.GetAllAsync();
+    }
+
+    async Task FetchSaveReadAsync()
+    {
+        isBusy = true;
+        errorMessage = null;
+        StateHasChanged();
+
+        try
+        {
+            var apiPosts = await Api.GetPostsAsync();
+            await Repo.ReplaceAllAsync(apiPosts);
+            posts = await Repo.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+
+        isBusy = false;
+    }
+}
